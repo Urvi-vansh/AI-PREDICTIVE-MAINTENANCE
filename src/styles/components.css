@@ -4,8 +4,8 @@
 .app-container {
   display: flex;
   min-height: 100vh;
-  width: 100vw;
-  overflow-x: hidden;
+  width: 100%;
+  overflow-x: clip;
   background-color: var(--bg-secondary);
 }
 
@@ -28,6 +28,8 @@
 /* Sidebar Component */
 .sidebar {
   width: var(--sidebar-width-expanded);
+  flex-shrink: 0;
+  align-self: flex-start;
   background-color: var(--bg-primary);
   border-right: 1px solid var(--border-light);
   display: flex;
@@ -45,15 +47,24 @@
 }
 
 .sidebar-header {
-  min-height: var(--header-height);
-  height: auto;
-  padding: 0.75rem 0.85rem;
+  height: var(--header-height);
+  padding: 0 0.85rem;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 0.5rem;
   border-bottom: 1px solid var(--border-light);
   background-color: var(--bg-primary);
+  flex-shrink: 0;
+}
+
+.sidebar.collapsed .sidebar-header {
+  padding: 0 0.5rem;
+  justify-content: center;
+}
+
+.sidebar.collapsed .brand-logo-area {
+  display: none;
 }
 
 .brand-logo-area {
@@ -105,8 +116,9 @@
   font-weight: 600;
   color: var(--primary-600);
   line-height: 1.25;
-  white-space: normal;
-  word-break: break-word;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
   margin-top: 0.1rem;
 }
 
@@ -150,14 +162,19 @@
 }
 
 .nav-item {
+  width: 100%;
   display: flex;
   align-items: center;
   gap: 0.85rem;
   padding: 0.75rem 0.85rem;
+  border: none;
+  border-left: 3px solid transparent;
+  background: transparent;
   border-radius: var(--radius-md);
   color: var(--text-secondary);
   font-weight: 500;
   font-size: 0.9rem;
+  cursor: pointer;
   transition: all var(--transition-fast);
   white-space: nowrap;
   position: relative;
@@ -173,7 +190,17 @@
   background-color: var(--primary-50);
   color: var(--primary-600);
   font-weight: 600;
-  border-left: 3px solid var(--primary-600);
+  border-left-color: var(--primary-600);
+}
+
+.sidebar.collapsed .nav-item {
+  justify-content: center;
+  padding: 0.75rem;
+  border-left: none;
+}
+
+.sidebar.collapsed .nav-item.active {
+  box-shadow: inset 3px 0 0 var(--primary-600);
 }
 
 .nav-icon {
@@ -1532,20 +1559,28 @@
 }
 
 .bus-seat-card.selected {
-  border-color: var(--primary-600);
-  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.22);
-  background-color: var(--primary-50);
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.28);
 }
 
-.bus-seat-card.status-operational {
+.bus-seat-card.status-operational,
+.bus-seat-card.status-low {
+  background-color: var(--status-success-bg);
+  border-color: var(--status-success-border);
   border-top: 4px solid var(--status-success-text);
 }
 
-.bus-seat-card.status-warning {
+.bus-seat-card.status-warning,
+.bus-seat-card.status-medium,
+.bus-seat-card.status-maintenance-required {
+  background-color: var(--status-warning-bg);
+  border-color: var(--status-warning-border);
   border-top: 4px solid var(--status-warning-text);
 }
 
-.bus-seat-card.status-critical {
+.bus-seat-card.status-critical,
+.bus-seat-card.status-high {
+  background-color: var(--status-danger-bg);
+  border-color: var(--status-danger-border);
   border-top: 4px solid var(--status-danger-text);
 }
 

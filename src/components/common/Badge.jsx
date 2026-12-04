@@ -4,7 +4,7 @@ export const Badge = ({ status = 'Offline', children, size = 'normal' }) => {
   const getBadgeClass = (statusStr) => {
     if (!statusStr) return 'badge-offline';
     const s = String(statusStr).toLowerCase();
-    if (s.includes('operational') || s.includes('normal') || s.includes('completed') || s.includes('healthy') || s === 'low' || s.startsWith('low')) {
+    if (s.includes('operational') || s.includes('normal') || s.includes('completed') || s.includes('solved') || s.includes('healthy') || s === 'low' || s.startsWith('low')) {
       return 'badge-operational';
     }
     if (s.includes('warning') || s.includes('medium') || s.includes('pending')) {

@@ -1,22 +1,16 @@
 import React, { useState, useRef, useEffect } from 'react';
 import {
   Menu,
-  Search,
   Bell,
-  Plus,
   ChevronDown,
   User,
   LogOut,
-  Shield,
   HelpCircle,
   Building2
 } from 'lucide-react';
 import { NotificationDrawer } from './NotificationDrawer';
-import { ROLE_PERMISSIONS } from '../../config/permissions';
 
 export const Header = ({
-  activeTab,
-  onOpenWorkOrderModal,
   notifications,
   onMarkAllRead,
   user,
@@ -29,25 +23,6 @@ export const Header = ({
   const profileRef = useRef(null);
   const notifRef = useRef(null);
 
-  const getPageTitle = () => {
-    switch (activeTab) {
-      case 'dashboard': return 'Plant Overview Control Center';
-      case 'sectors': return 'Industrial Sectors & Equipment';
-      case 'departments': return 'Departments & Functional Units';
-      case 'assets': return 'Machinery & Equipment Fleet';
-      case 'alerts': return 'Failure & Sensor Alerts Log';
-      case 'work-orders': return 'Maintenance Tasks & Work Orders';
-      case 'users': return 'Plant User & Role Management';
-      case 'reports': return 'Operational Health & Fleet Reports';
-      case 'spare-parts': return 'Spare Parts Inventory';
-      case 'analytics': return 'Reports & Operational Analytics';
-      case 'notifications': return 'Notifications Center';
-      case 'settings': return 'System Settings & Profile';
-      default: return 'IndustrialCare Dashboard';
-    }
-  };
-
-  const rolePerm = ROLE_PERMISSIONS[user.role] || {};
   const unreadCount = notifications.filter(n => !n.read).length;
 
   // Click outside listener for dropdowns
@@ -64,12 +39,6 @@ export const Header = ({
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
-  const getTabLabel = (tabKey) => {
-    if (tabKey === 'work-orders') return 'Maintenance';
-    if (tabKey === 'spare-parts') return 'Spare Parts';
-    return tabKey.charAt(0).toUpperCase() + tabKey.slice(1);
-  };
-
   return (
     <header className="header">
       <div className="header-left">
@@ -80,43 +49,9 @@ export const Header = ({
         >
           <Menu size={22} />
         </button>
-
-        <div className="page-title-group">
-          <h1>{getPageTitle()}</h1>
-          <div className="breadcrumbs">
-            <span>IndustrialCare</span>
-            <span style={{ color: 'var(--text-light)' }}>/</span>
-            <span style={{ color: 'var(--primary-600)', fontWeight: 600 }}>
-              {user.sector ? user.sector : 'Plant Floor'}
-            </span>
-            <span style={{ color: 'var(--text-light)' }}>/</span>
-            <span style={{ color: 'var(--text-main)', fontWeight: 600 }}>
-              {getTabLabel(activeTab)}
-            </span>
-          </div>
-        </div>
       </div>
 
       <div className="header-right">
-        {/* Global Search Bar */}
-        <div className="search-box">
-          <Search size={16} className="search-icon" />
-          <input
-            type="text"
-            className="search-input"
-            placeholder="Search assets, WOs..."
-          />
-          <span className="search-shortcut">⌘K</span>
-        </div>
-
-        {/* Quick Action Button (Role Authorized Only) */}
-        {rolePerm.canCreateWorkOrders && (
-          <button className="btn btn-primary btn-sm" onClick={onOpenWorkOrderModal}>
-            <Plus size={16} />
-            <span>New Work Order</span>
-          </button>
-        )}
-
         {/* Notification Bell with Dropdown */}
         <div style={{ position: 'relative' }} ref={notifRef}>
           <button

@@ -500,7 +500,7 @@ export const AssetDetailsModal = ({
       <Modal
         isOpen={isOpen}
         onClose={onClose}
-        title={`${cleanSectorName} - ${asset.name}`}
+        title={asset.id || asset.name}
         size={activeTab === 'simulation' ? (isDemoFullscreen ? 'fullscreen' : 'xl') : 'xl'}
         headerActions={
           activeTab === 'simulation' ? (
@@ -530,28 +530,6 @@ export const AssetDetailsModal = ({
           {/* ============================================================== */}
           <div className="machine-profile-header-ribbon">
             <div style={{ flex: '1', minWidth: 280 }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.35rem', flexWrap: 'wrap' }}>
-                <span
-                  style={{
-                    fontSize: '0.75rem',
-                    fontWeight: 700,
-                    letterSpacing: '0.04em',
-                    textTransform: 'uppercase',
-                    padding: '0.2rem 0.6rem',
-                    borderRadius: 'var(--radius-sm)',
-                    backgroundColor: 'var(--primary-50)',
-                    color: 'var(--primary-700)',
-                    border: '1px solid var(--primary-200)',
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: '0.35rem'
-                  }}
-                >
-                  <Building2 size={13} style={{ color: 'var(--primary-600)' }} />
-                  {cleanSectorName}
-                </span>
-              </div>
-
               <h2
                 style={{
                   fontSize: '1.4rem',
@@ -561,7 +539,7 @@ export const AssetDetailsModal = ({
                   lineHeight: 1.25
                 }}
               >
-                {asset.name}
+                {asset.id || asset.name}
               </h2>
             </div>
 
@@ -711,27 +689,6 @@ export const AssetDetailsModal = ({
             </button>
 
             <button
-              className={`btn btn-sm ${activeTab === 'workflow' ? 'btn-primary' : 'btn-secondary'}`}
-              onClick={() => setActiveTab('workflow')}
-            >
-              <Wrench size={14} /> Maintenance Lifecycle ({activeWorkOrder ? activeWorkOrder.status : 'None Active'})
-            </button>
-
-            <button
-              className={`btn btn-sm ${activeTab === 'audit-history' ? 'btn-primary' : 'btn-secondary'}`}
-              onClick={() => setActiveTab('audit-history')}
-            >
-              <FileText size={14} /> Full Audit History ({activeWorkOrder?.auditTimeline?.length || 0})
-            </button>
-
-            <button
-              className={`btn btn-sm ${activeTab === 'downtime-parts' ? 'btn-primary' : 'btn-secondary'}`}
-              onClick={() => setActiveTab('downtime-parts')}
-            >
-              <Clock size={14} /> Downtime & Spares ({linkedParts.length})
-            </button>
-
-            <button
               className={`btn btn-sm ${activeTab === 'simulation' ? 'btn-primary' : 'btn-secondary'}`}
               onClick={() => setActiveTab('simulation')}
               style={{
@@ -750,38 +707,6 @@ export const AssetDetailsModal = ({
           {/* ============================================================== */}
           {activeTab === 'telemetry' && (
             <div>
-              {/* Demonstration Mode Quick Jump Banner */}
-              <div
-                style={{
-                  padding: '0.65rem 0.9rem',
-                  backgroundColor: '#fef3c7',
-                  border: '1px solid #fde68a',
-                  borderRadius: 'var(--radius-sm)',
-                  marginBottom: '0.85rem',
-                  display: 'flex',
-                  justifyContent: 'space-between',
-                  alignItems: 'center',
-                  flexWrap: 'wrap',
-                  gap: '0.5rem',
-                  fontSize: '0.775rem'
-                }}
-              >
-                <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', color: '#92400e' }}>
-                  <Radio size={15} style={{ color: '#b45309', flexShrink: 0 }} />
-                  <span>
-                    <strong>ESP32 Simulation Demo Available:</strong> Test Low, Medium, and High scenarios with deterministic real-time telemetry and real backend ML inference without physical hardware.
-                  </span>
-                </div>
-                <button
-                  type="button"
-                  className="btn btn-sm"
-                  style={{ backgroundColor: '#b45309', color: '#ffffff', fontSize: '0.725rem', padding: '0.2rem 0.6rem', fontWeight: 700 }}
-                  onClick={() => setActiveTab('simulation')}
-                >
-                  Launch Simulation Controls →
-                </button>
-              </div>
-
               {/* Telemetry Measurements 4-Metric Grid */}
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.75rem', flexWrap: 'wrap', gap: '0.5rem' }}>
                 <div>
@@ -911,35 +836,6 @@ export const AssetDetailsModal = ({
                   </div>
                 </div>
               </div>
-
-              {/* Technical Equipment Specifications Summary */}
-              <div style={{ backgroundColor: 'var(--bg-secondary)', border: '1px solid var(--border-light)', borderRadius: 'var(--radius-md)', padding: '1.1rem 1.25rem', marginBottom: '1.25rem' }}>
-                <h4 style={{ fontSize: '0.875rem', fontWeight: 700, color: 'var(--text-main)', marginBottom: '0.75rem', display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
-                  <Info size={15} style={{ color: 'var(--primary-600)' }} /> Equipment Technical Specifications
-                </h4>
-
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '0.75rem' }}>
-                  <div style={{ padding: '0.5rem 0.75rem', backgroundColor: 'var(--bg-primary)', borderRadius: 'var(--radius-sm)', border: '1px solid var(--border-light)' }}>
-                    <div style={{ fontSize: '0.7rem', color: 'var(--text-muted)' }}>Machine Name</div>
-                    <div style={{ fontSize: '0.85rem', fontWeight: 700, color: 'var(--text-main)' }}>{asset.name}</div>
-                  </div>
-
-                  <div style={{ padding: '0.5rem 0.75rem', backgroundColor: 'var(--bg-primary)', borderRadius: 'var(--radius-sm)', border: '1px solid var(--border-light)' }}>
-                    <div style={{ fontSize: '0.7rem', color: 'var(--text-muted)' }}>Assigned Department</div>
-                    <div style={{ fontSize: '0.85rem', fontWeight: 700, color: 'var(--text-main)' }}>{asset.department}</div>
-                  </div>
-
-                  <div style={{ padding: '0.5rem 0.75rem', backgroundColor: 'var(--bg-primary)', borderRadius: 'var(--radius-sm)', border: '1px solid var(--border-light)' }}>
-                    <div style={{ fontSize: '0.7rem', color: 'var(--text-muted)' }}>Assigned Specialist</div>
-                    <div style={{ fontSize: '0.85rem', fontWeight: 700, color: 'var(--text-main)' }}>{asset.assignedTech || 'Unassigned'}</div>
-                  </div>
-
-                  <div style={{ padding: '0.5rem 0.75rem', backgroundColor: 'var(--bg-primary)', borderRadius: 'var(--radius-sm)', border: '1px solid var(--border-light)' }}>
-                    <div style={{ fontSize: '0.7rem', color: 'var(--text-muted)' }}>Model Name</div>
-                    <div style={{ fontSize: '0.85rem', fontWeight: 700, color: 'var(--text-main)' }}>{getModelName(asset)}</div>
-                  </div>
-                </div>
-              </div>
             </div>
           )}
 
@@ -964,9 +860,6 @@ export const AssetDetailsModal = ({
                     <span style={{ fontSize: '0.7rem', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.04em', color: configuredPredictionModel ? 'var(--primary-700)' : 'var(--text-muted)' }}>
                       Remaining Useful Life (RUL) Prediction Model
                     </span>
-                    <h4 style={{ fontSize: '1.05rem', fontWeight: 700, color: 'var(--text-main)', margin: '0.2rem 0 0 0' }}>
-                      {configuredPredictionModel || 'No Configured Prediction Model'}
-                    </h4>
                   </div>
 
                   {configuredPredictionModel ? (
@@ -1023,67 +916,6 @@ export const AssetDetailsModal = ({
                 {!configuredPredictionModel && (
                   <div style={{ marginTop: '0.75rem', fontSize: '0.75rem', color: 'var(--text-muted)', fontStyle: 'italic' }}>
                     * In accordance with operational policy, predicted failure times are never invented when unsupported by a verified model.
-                  </div>
-                )}
-              </div>
-
-              {/* Box 2: Validated Fault-Classification Model */}
-              <div className={`model-diagnostic-box ${validatedFaultModel ? 'configured' : 'unconfigured'}`}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '0.75rem', flexWrap: 'wrap', gap: '0.5rem' }}>
-                  <div>
-                    <span style={{ fontSize: '0.7rem', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.04em', color: validatedFaultModel ? 'var(--primary-700)' : 'var(--text-muted)' }}>
-                      Fault-Classification Diagnostic Model
-                    </span>
-                    <h4 style={{ fontSize: '1.05rem', fontWeight: 700, color: 'var(--text-main)', margin: '0.2rem 0 0 0' }}>
-                      {validatedFaultModel || 'No Validated Classification Model Deployed'}
-                    </h4>
-                  </div>
-
-                  {validatedFaultModel ? (
-                    <span
-                      style={{
-                        padding: '0.2rem 0.65rem',
-                        borderRadius: 'var(--radius-full)',
-                        fontSize: '0.725rem',
-                        fontWeight: 700,
-                        backgroundColor: 'var(--status-success-bg)',
-                        color: 'var(--status-success-text)',
-                        border: '1px solid var(--status-success-border)'
-                      }}
-                    >
-                      Validated Classifier Active
-                    </span>
-                  ) : (
-                    <span
-                      style={{
-                        padding: '0.2rem 0.65rem',
-                        borderRadius: 'var(--radius-full)',
-                        fontSize: '0.725rem',
-                        fontWeight: 600,
-                        backgroundColor: 'var(--bg-tertiary)',
-                        color: 'var(--text-muted)',
-                        border: '1px solid var(--border-medium)'
-                      }}
-                    >
-                      Classifier Unavailable
-                    </span>
-                  )}
-                </div>
-
-                <div style={{ padding: '0.85rem 1rem', backgroundColor: 'var(--bg-secondary)', borderRadius: 'var(--radius-sm)', border: '1px solid var(--border-light)', marginTop: '0.75rem' }}>
-                  <div style={{ fontSize: '0.725rem', color: 'var(--text-muted)' }}>Detected Fault Classification</div>
-                  <div style={{ fontSize: '1.05rem', fontWeight: 800, marginTop: '0.25rem', color: detectedFaultType ? (asset.status === 'Critical' ? '#dc2626' : 'var(--status-warning-dark)') : 'var(--text-muted)' }}>
-                    {detectedFaultType || (
-                      <span style={{ fontSize: '0.85rem', fontStyle: 'italic', fontWeight: 500 }}>
-                        No validated fault-classification model deployed for this equipment
-                      </span>
-                    )}
-                  </div>
-                </div>
-
-                {!validatedFaultModel && (
-                  <div style={{ marginTop: '0.75rem', fontSize: '0.75rem', color: 'var(--text-muted)', fontStyle: 'italic' }}>
-                    * Fault types are only classified when acoustic or FFT vibration frequency baselines have been trained and certified.
                   </div>
                 )}
               </div>
@@ -1882,7 +1714,7 @@ export const AssetDetailsModal = ({
         <Modal
           isOpen={isNewRequestModalOpen}
           onClose={() => setIsNewRequestModalOpen(false)}
-          title={`Dispatch Maintenance Ticket: ${asset.name} (${asset.id})`}
+          title={`Dispatch Maintenance Ticket: ${asset.id || asset.name}`}
         >
           <form onSubmit={handleCreateNewRequest}>
             <div className="form-group">

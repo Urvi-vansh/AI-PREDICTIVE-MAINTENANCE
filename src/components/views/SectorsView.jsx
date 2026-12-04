@@ -233,8 +233,7 @@ export const SectorsView = ({
         onClick={() => handleCardClick(machine)}
         className={`bus-seat-card status-${statusClass} ${isSelected ? 'selected' : ''}`}
         style={{
-          borderTop: `4px solid ${statusAccent}`,
-          borderColor: isSelected ? 'var(--primary-600)' : undefined
+          borderTop: `4px solid ${statusAccent}`
         }}
         title={`Click to inspect complete machine details and telemetry for ${machine.id}`}
       >
@@ -352,12 +351,6 @@ export const SectorsView = ({
                 <Building2 size={15} style={{ color: 'var(--primary-600)' }} />
                 4 Active Sectors • {totalFleetCount} Machines Total
               </span>
-
-              {userRole === 'admin' && onOpenAddMachineModal && (
-                <button className="btn btn-primary btn-sm" onClick={onOpenAddMachineModal}>
-                  <Plus size={16} /> + Add Machine
-                </button>
-              )}
             </div>
           </div>
 

@@ -518,7 +518,7 @@ export const MachineSimulationDashboard = ({
               color: 'var(--text-main)'
             }}
           >
-            Live ESP32 Telemetry & AI Prediction Demo • {asset?.name}
+            Live ESP32 Telemetry & AI Prediction Demo • {asset?.id || asset?.name}
           </span>
         </div>
 

@@ -108,7 +108,7 @@ export const WorkOrderFormModal = ({ isOpen, onClose, onSubmit, assets }) => {
             >
               {assets.map((asset) => (
                 <option key={asset.id} value={asset.id}>
-                  {asset.id} - {asset.name} ({asset.location})
+                  {asset.id}
                 </option>
               ))}
             </select>

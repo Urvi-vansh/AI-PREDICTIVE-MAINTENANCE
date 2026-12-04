@@ -13,14 +13,13 @@ import {
   Search,
   Activity,
   Package,
-  Cpu,
   Layers,
   Calendar,
   FileText,
   ShieldCheck,
   UserCheck
 } from 'lucide-react';
-import { ROLES, isAssetAllowedForUser } from '../../config/permissions';
+import { ROLES, isAssetAllowedForUser, isSectorHeadRole } from '../../config/permissions';
 import { AssignTechnicianModal } from '../modals/AssignTechnicianModal';
 
 export const DepartmentsView = ({
@@ -30,14 +29,22 @@ export const DepartmentsView = ({
   spareParts = [],
   onSelectAsset,
   onAssignTask,
+  onMarkSolved,
+  onResendRequest,
   onApproveUser,
   onRejectUser,
   onOpenWorkOrderModal,
   userRole = 'admin',
   currentUser = null
 }) => {
-  const [selectedDeptKey, setSelectedDeptKey] = useState('mechanical'); // 'mechanical' or 'electrical'
-  const [activeTab, setActiveTab] = useState('overview'); // 'overview', 'requests', 'completed', 'technicians', 'machines'
+  const isElecUser = userRole === ROLES.ELECTRICAL_HEAD || userRole === ROLES.ELECTRICAL_TECH;
+  const isDeptHeadOrTech =
+    userRole === ROLES.MECHANICAL_HEAD ||
+    userRole === ROLES.ELECTRICAL_HEAD ||
+    userRole === ROLES.MECHANICAL_TECH ||
+    userRole === ROLES.ELECTRICAL_TECH;
+  const [selectedDeptKey, setSelectedDeptKey] = useState(isElecUser ? 'electrical' : 'mechanical'); // 'mechanical' or 'electrical'
+  const [activeTab, setActiveTab] = useState(isDeptHeadOrTech ? 'requests' : 'overview'); // 'overview', 'requests', 'technicians'
   const [searchTerm, setSearchTerm] = useState('');
   const [assignModalTarget, setAssignModalTarget] = useState(null);
 
@@ -104,20 +111,20 @@ export const DepartmentsView = ({
     const activeTechs = technicians.filter((u) => u.status === 'Active' || u.isApproved);
     const pendingTechs = technicians.filter((u) => u.status === 'Pending Approval' || (!u.isApproved && u.status !== 'Rejected'));
 
-    // Open Maintenance Requests (from shared workOrders where status is not Closed)
+    // Open Maintenance Requests (from shared workOrders where status is not Solved/Closed/Completed)
     const deptWorkOrders = workOrders.filter(cfg.matchDept);
-    const openRequests = deptWorkOrders.filter((w) => w.status !== 'Closed');
+    const openRequests = deptWorkOrders.filter((w) => w.status !== 'Solved' && w.status !== 'Closed' && w.status !== 'Completed');
     const urgentRequests = openRequests.filter((w) => w.priority === 'Critical' || w.priority === 'High');
     const overdueRequests = openRequests.filter((w) => w.dueDate && new Date(w.dueDate) < new Date());
 
-    // Completed Work Orders (from shared workOrders where status is Closed or Verified and Resolved)
-    const completedWork = deptWorkOrders.filter((w) => w.status === 'Closed' || w.status === 'Verified and Resolved');
+    // Completed / Solved Work Orders
+    const completedWork = deptWorkOrders.filter((w) => w.status === 'Solved' || w.status === 'Closed' || w.status === 'Completed');
     const totalLaborHours = completedWork.reduce((acc, w) => acc + (Number(w.laborHours) || 0), 0);
 
     // Department Machinery (from shared assets)
     const deptAssets = assets.filter(cfg.matchAsset);
-    const operationalAssets = deptAssets.filter((a) => a.status === 'Operational').length;
-    const healthIndex = deptAssets.length > 0 ? Math.round((operationalAssets / deptAssets.length) * 100) : 100;
+    const operationalAssets = deptAssets.filter((a) => a.status === 'Operational' || a.status === 'Low').length;
+    const healthIndex = deptAssets.length > 0 ? Math.round((operationalAssets / deptAssets.length) * 100) : 0;
 
     // Compatible Spare Parts
     const deptSpares = spareParts.filter((p) => p.department && p.department.toLowerCase().includes(cfg.shortName.toLowerCase()));
@@ -143,16 +150,30 @@ export const DepartmentsView = ({
   const elecData = getDeptData('electrical');
   const activeData = selectedDeptKey === 'mechanical' ? mechData : elecData;
 
-  // Filtered Open Requests
-  const filteredOpenRequests = activeData.openRequests.filter((w) => {
-    return (
-      w.id.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      (w.assetName && w.assetName.toLowerCase().includes(searchTerm.toLowerCase())) ||
-      (w.assetId && w.assetId.toLowerCase().includes(searchTerm.toLowerCase())) ||
-      (w.assignedTech && w.assignedTech.toLowerCase().includes(searchTerm.toLowerCase())) ||
-      (w.description && w.description.toLowerCase().includes(searchTerm.toLowerCase()))
-    );
-  });
+  // Filtered Maintenance Requests (unsolved first, then solved)
+  const filteredAllRequests = activeData.deptWorkOrders
+    .filter((w) => {
+      const q = searchTerm.toLowerCase();
+      return (
+        w.id.toLowerCase().includes(q) ||
+        (w.assetName && w.assetName.toLowerCase().includes(q)) ||
+        (w.assetId && w.assetId.toLowerCase().includes(q)) ||
+        (w.assignedTo && w.assignedTo.toLowerCase().includes(q)) ||
+        (w.assignedTech && w.assignedTech.toLowerCase().includes(q)) ||
+        (w.description && w.description.toLowerCase().includes(q))
+      );
+    })
+    .sort((a, b) => {
+      const aSolved = a.status === 'Solved' || a.status === 'Closed' || a.status === 'Completed';
+      const bSolved = b.status === 'Solved' || b.status === 'Closed' || b.status === 'Completed';
+      if (aSolved !== bSolved) return Number(aSolved) - Number(bSolved);
+      const aNum = Number(a.id);
+      const bNum = Number(b.id);
+      if (!Number.isNaN(aNum) && !Number.isNaN(bNum)) {
+        return bNum - aNum; // Newest (highest ID) on top, 101 last
+      }
+      return 0;
+    });
 
   // Filtered Completed Work
   const filteredCompletedWork = activeData.completedWork.filter((w) => {
@@ -173,30 +194,18 @@ export const DepartmentsView = ({
     );
   });
 
-  // Filtered Machinery
-  const filteredMachines = activeData.deptAssets.filter((m) => {
-    return (
-      m.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      m.id.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      (m.location && m.location.toLowerCase().includes(searchTerm.toLowerCase()))
-    );
-  });
-
   const isCurrentDeptHead = currentUser?.role === (selectedDeptKey === 'mechanical' ? ROLES.MECHANICAL_HEAD : ROLES.ELECTRICAL_HEAD);
+  const isCurrentDeptTech = currentUser?.role === (selectedDeptKey === 'mechanical' ? ROLES.MECHANICAL_TECH : ROLES.ELECTRICAL_TECH);
+  const isSectorHead = isSectorHeadRole(currentUser?.role);
   const isAdmin = currentUser?.role === ROLES.ADMIN;
 
   return (
     <div>
       {/* Header Info */}
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.5rem', flexWrap: 'wrap', gap: '1rem' }}>
-        <div>
-          <h2 style={{ fontSize: '1.35rem', fontWeight: 700, color: 'var(--text-main)', margin: 0 }}>
-            Plant Maintenance Departments: Mechanical & Electrical
-          </h2>
-          <p style={{ fontSize: '0.85rem', color: 'var(--text-muted)', marginTop: '0.25rem' }}>
-            Specialized engineering departments, designated leadership, qualified technicians, open tickets, & completed repairs
-          </p>
-        </div>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.25rem', flexWrap: 'wrap', gap: '1rem' }}>
+        <h2 style={{ fontSize: '1.35rem', fontWeight: 700, color: 'var(--text-main)', margin: 0 }}>
+          Maintenance Departments
+        </h2>
 
         {onOpenWorkOrderModal && (
           <button className="btn btn-primary btn-sm" onClick={onOpenWorkOrderModal}>
@@ -253,17 +262,7 @@ export const DepartmentsView = ({
                 </div>
               </div>
             </div>
-
-            {selectedDeptKey === 'mechanical' && (
-              <span className="badge badge-info" style={{ fontWeight: 700 }}>
-                Active View
-              </span>
-            )}
           </div>
-
-          <p style={{ fontSize: '0.8rem', color: 'var(--text-muted)', marginBottom: '1rem', lineHeight: 1.4 }}>
-            {mechData.cfg.description}
-          </p>
 
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '0.5rem', paddingTop: '0.75rem', borderTop: '1px solid var(--border-light)', textAlign: 'center' }}>
             <div>
@@ -337,17 +336,7 @@ export const DepartmentsView = ({
                 </div>
               </div>
             </div>
-
-            {selectedDeptKey === 'electrical' && (
-              <span className="badge badge-warning" style={{ fontWeight: 700 }}>
-                Active View
-              </span>
-            )}
           </div>
-
-          <p style={{ fontSize: '0.8rem', color: 'var(--text-muted)', marginBottom: '1rem', lineHeight: 1.4 }}>
-            {elecData.cfg.description}
-          </p>
 
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '0.5rem', paddingTop: '0.75rem', borderTop: '1px solid var(--border-light)', textAlign: 'center' }}>
             <div>
@@ -385,8 +374,7 @@ export const DepartmentsView = ({
 
       {/* DEPARTMENT DRILLDOWN SECTION */}
       <Card
-        title={`${activeData.cfg.name} Operational Command Center`}
-        subtitle={`Led by ${activeData.cfg.headName} • ${activeData.activeTechs.length} active specialists • ${activeData.openRequests.length} active maintenance orders`}
+        title={activeData.cfg.name}
         style={{ marginBottom: '1.5rem' }}
       >
         {/* Navigation Tabs Bar inside Department */}
@@ -399,28 +387,16 @@ export const DepartmentsView = ({
               <Activity size={14} /> Overview & Leadership
             </button>
             <button
+              className={`btn btn-sm ${activeTab === 'requests' ? 'btn-primary' : 'btn-secondary'}`}
+              onClick={() => setActiveTab('requests')}
+            >
+              <Clock size={14} /> Maintenance Requests ({activeData.openRequests.length} Pending)
+            </button>
+            <button
               className={`btn btn-sm ${activeTab === 'technicians' ? 'btn-primary' : 'btn-secondary'}`}
               onClick={() => setActiveTab('technicians')}
             >
               <Users size={14} /> Technicians Roster ({activeData.technicians.length})
-            </button>
-            <button
-              className={`btn btn-sm ${activeTab === 'requests' ? 'btn-primary' : 'btn-secondary'}`}
-              onClick={() => setActiveTab('requests')}
-            >
-              <Clock size={14} /> Open Requests ({activeData.openRequests.length})
-            </button>
-            <button
-              className={`btn btn-sm ${activeTab === 'completed' ? 'btn-primary' : 'btn-secondary'}`}
-              onClick={() => setActiveTab('completed')}
-            >
-              <CheckCircle2 size={14} /> Completed Work ({activeData.completedWork.length})
-            </button>
-            <button
-              className={`btn btn-sm ${activeTab === 'machines' ? 'btn-primary' : 'btn-secondary'}`}
-              onClick={() => setActiveTab('machines')}
-            >
-              <Cpu size={14} /> Department Machinery ({activeData.deptAssets.length})
             </button>
           </div>
 
@@ -685,15 +661,15 @@ export const DepartmentsView = ({
           </div>
         )}
 
-        {/* TAB 3: OPEN REQUESTS */}
+        {/* TAB 3: MAINTENANCE REQUESTS */}
         {activeTab === 'requests' && (
           <div>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
               <div style={{ fontSize: '0.9rem', fontWeight: 700, color: 'var(--text-main)' }}>
-                Active Maintenance Requests Assigned to {activeData.cfg.shortName} Department
+                {activeData.cfg.shortName} Department Maintenance Requests
               </div>
               <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>
-                Showing {filteredOpenRequests.length} active tickets
+                {activeData.openRequests.length} Pending • {activeData.completedWork.length} Solved
               </div>
             </div>
 
@@ -701,91 +677,104 @@ export const DepartmentsView = ({
               <table className="table">
                 <thead>
                   <tr>
-                    <th>Work Order ID & Type</th>
-                    <th>Target Machine</th>
-                    <th>Sector Location</th>
-                    <th>Priority</th>
-                    <th>Due Date & Target</th>
+                    <th>Request ID</th>
+                    <th>Machine</th>
+                    <th>Sector</th>
                     <th>Status</th>
-                    <th>Assigned Tech</th>
+                    <th>Assigned Technician</th>
                     <th style={{ textAlign: 'right' }}>Actions</th>
                   </tr>
                 </thead>
                 <tbody>
-                  {filteredOpenRequests.length === 0 ? (
+                  {filteredAllRequests.length === 0 ? (
                     <tr>
-                      <td colSpan={8} style={{ textAlign: 'center', padding: '2.5rem', color: 'var(--text-muted)' }}>
-                        No open maintenance requests assigned to this department.
+                      <td colSpan={6} style={{ textAlign: 'center', padding: '2.5rem', color: 'var(--text-muted)' }}>
+                        No maintenance requests routed to this department yet.
                       </td>
                     </tr>
                   ) : (
-                    filteredOpenRequests.map((wo) => {
-                      const isOverdue = wo.dueDate && new Date(wo.dueDate) < new Date();
+                    filteredAllRequests.map((wo) => {
+                      const isSolved = wo.status === 'Solved' || wo.status === 'Closed' || wo.status === 'Completed';
+                      const assignedTechName = wo.assignedTo || wo.assignedTech || 'Unassigned';
+                      const canResend = (isAdmin || isSectorHead) && !isSolved;
+                      const canAssign = (isAdmin || isCurrentDeptHead) && !isSolved;
+                      const canSolve = isCurrentDeptTech && !isSolved;
                       return (
                         <tr key={wo.id}>
                           <td>
-                            <div style={{ fontWeight: 700, color: 'var(--primary-600)', fontFamily: 'monospace' }}>
-                              {wo.id}
-                            </div>
-                            <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>
-                              {wo.type || 'Corrective Servicing'}
-                            </div>
-                          </td>
-
-                          <td>
-                            <div style={{ fontWeight: 700, color: 'var(--text-main)', fontSize: '0.825rem' }}>
-                              {wo.assetName}
-                            </div>
-                            <div style={{ fontSize: '0.725rem', color: 'var(--primary-600)', fontFamily: 'monospace' }}>
-                              {wo.assetId}
-                            </div>
-                          </td>
-
-                          <td>
-                            <div style={{ fontSize: '0.8rem' }}>{wo.sector}</div>
-                          </td>
-
-                          <td>
-                            <span className={`badge ${wo.priority === 'Critical' ? 'badge-critical' : wo.priority === 'High' ? 'badge-warning' : 'badge-info'}`}>
-                              {wo.priority}
-                            </span>
-                          </td>
-
-                          <td>
-                            <div style={{ fontSize: '0.775rem', fontWeight: isOverdue ? 700 : 500, color: isOverdue ? '#dc2626' : 'var(--text-muted)' }}>
-                              {wo.dueDate}
-                            </div>
-                            {isOverdue && (
-                              <span className="badge badge-critical" style={{ fontSize: '0.65rem', backgroundColor: '#dc2626', color: '#fff', padding: '0.1rem 0.35rem' }}>
-                                OVERDUE
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', flexWrap: 'wrap' }}>
+                              <span style={{ fontWeight: 700, color: 'var(--primary-600)', fontFamily: 'monospace' }}>
+                                {wo.id}
                               </span>
-                            )}
+                              {wo.resentCount > 0 && (
+                                <span className="badge badge-warning" style={{ fontSize: '0.65rem' }}>
+                                  Resent ({wo.resentCount})
+                                </span>
+                              )}
+                            </div>
+                          </td>
+
+                          <td>
+                            <div style={{ fontWeight: 700, color: 'var(--text-main)', fontFamily: 'monospace', fontSize: '0.85rem' }}>
+                              {wo.assetId || wo.assetName}
+                            </div>
+                          </td>
+
+                          <td>
+                            <div style={{ fontSize: '0.8rem' }}>
+                              {(wo.sector || '').replace(/\s*\(.*?\)\s*/g, '').trim()}
+                            </div>
                           </td>
 
                           <td>
                             <Badge status={wo.status} />
+                            {isSolved && wo.solvedBy && (
+                              <div style={{ fontSize: '0.7rem', color: 'var(--text-muted)', marginTop: '0.2rem' }}>
+                                by {wo.solvedBy}
+                              </div>
+                            )}
                           </td>
 
                           <td>
-                            <span style={{ fontSize: '0.8rem', fontWeight: 600 }}>
-                              {wo.assignedTech || 'Unassigned'}
+                            <span style={{ fontSize: '0.8rem', fontWeight: 600, color: assignedTechName === 'Unassigned' ? 'var(--text-muted)' : 'var(--text-main)' }}>
+                              {assignedTechName}
                             </span>
                           </td>
 
                           <td style={{ textAlign: 'right' }}>
-                            <div style={{ display: 'inline-flex', gap: '0.35rem' }}>
-                              {(isAdmin || isCurrentDeptHead) && (
+                            <div style={{ display: 'inline-flex', gap: '0.35rem', flexWrap: 'wrap', justifyContent: 'flex-end' }}>
+                              {canAssign && (
                                 <button
                                   className="btn btn-secondary btn-sm"
                                   style={{ fontSize: '0.725rem', padding: '0.25rem 0.5rem' }}
                                   onClick={() => setAssignModalTarget(wo)}
-                                  title="Reassign qualified specialist"
+                                  title="Assign technician"
                                 >
-                                  Reassign
+                                  {assignedTechName === 'Unassigned' ? 'Assign Technician' : 'Reassign'}
+                                </button>
+                              )}
+                              {canSolve && (
+                                <button
+                                  className="btn btn-primary btn-sm"
+                                  style={{ fontSize: '0.725rem', padding: '0.25rem 0.5rem', backgroundColor: '#16a34a', borderColor: '#16a34a' }}
+                                  onClick={() => onMarkSolved && onMarkSolved(wo.id)}
+                                  title="Mark this request as Solved"
+                                >
+                                  Mark as Solved
+                                </button>
+                              )}
+                              {canResend && (
+                                <button
+                                  className="btn btn-secondary btn-sm"
+                                  style={{ fontSize: '0.725rem', padding: '0.25rem 0.5rem', color: '#b45309', borderColor: '#fde68a', backgroundColor: '#fef3c7' }}
+                                  onClick={() => onResendRequest && onResendRequest(wo.id)}
+                                  title="Manually resend maintenance request to department"
+                                >
+                                  Resend Request
                                 </button>
                               )}
                               <button
-                                className="btn btn-primary btn-sm"
+                                className="btn btn-secondary btn-sm"
                                 style={{ fontSize: '0.725rem', padding: '0.25rem 0.5rem' }}
                                 onClick={() => {
                                   const mac = assets.find((a) => a.id === wo.assetId);
@@ -911,69 +900,6 @@ export const DepartmentsView = ({
                   )}
                 </tbody>
               </table>
-            </div>
-          </div>
-        )}
-
-        {/* TAB 5: DEPARTMENT MACHINERY */}
-        {activeTab === 'machines' && (
-          <div>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
-              <div style={{ fontSize: '0.9rem', fontWeight: 700, color: 'var(--text-main)' }}>
-                Plant Machinery Serviced by {activeData.cfg.shortName} Department ({filteredMachines.length} Assets)
-              </div>
-              <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>
-                Average Operational Health: <strong>{activeData.healthIndex}%</strong>
-              </div>
-            </div>
-
-            <div
-              style={{
-                display: 'grid',
-                gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))',
-                gap: '1rem'
-              }}
-            >
-              {filteredMachines.map((m) => {
-                return (
-                  <div
-                    key={m.id}
-                    onClick={() => onSelectAsset && onSelectAsset(m)}
-                    style={{
-                      backgroundColor: 'var(--bg-primary)',
-                      border: '1px solid var(--border-light)',
-                      borderRadius: 'var(--radius-md)',
-                      padding: '1rem',
-                      cursor: 'pointer',
-                      transition: 'all 0.2s ease',
-                      boxShadow: 'var(--shadow-xs)'
-                    }}
-                  >
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '0.5rem' }}>
-                      <div>
-                        <div style={{ fontWeight: 700, fontSize: '0.85rem', color: 'var(--text-main)' }}>
-                          {m.name}
-                        </div>
-                        <div style={{ fontSize: '0.75rem', color: 'var(--primary-600)', fontFamily: 'monospace', fontWeight: 700 }}>
-                          {m.id}
-                        </div>
-                      </div>
-                      <Badge status={m.status} />
-                    </div>
-
-                    <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginBottom: '0.5rem' }}>
-                      {m.sector} • {m.location}
-                    </div>
-
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', paddingTop: '0.5rem', borderTop: '1px solid var(--border-light)' }}>
-                      <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>Health Index:</span>
-                      <strong style={{ fontSize: '0.85rem', color: m.healthScore >= 80 ? '#16a34a' : m.healthScore >= 60 ? '#ca8a04' : '#dc2626' }}>
-                        {m.healthScore || 85}%
-                      </strong>
-                    </div>
-                  </div>
-                );
-              })}
             </div>
           </div>
         )}

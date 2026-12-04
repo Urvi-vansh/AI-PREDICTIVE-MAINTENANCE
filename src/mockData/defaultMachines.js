@@ -1276,6 +1276,7 @@ const RAW_DEFAULT_SECTOR_MACHINES = [
 // Equipment becomes active only when live telemetry demonstration is started.
 export const DEFAULT_SECTOR_MACHINES = RAW_DEFAULT_SECTOR_MACHINES.map((machine) => ({
   ...machine,
+  name: machine.id,
   status: 'Offline',
   predictionRisk: 'Offline',
   healthScore: 0,

@@ -2,7 +2,6 @@ import React from 'react';
 import {
   Building2,
   Layers,
-  ShieldAlert,
   Users,
   BarChart3,
   ChevronLeft,
@@ -19,13 +18,11 @@ export const Sidebar = ({
   mobileOpen,
   setMobileOpen,
   user,
-  pendingApprovalCount = 0,
-  openAlertsCount = 0
+  pendingApprovalCount = 0
 }) => {
   const allNavItems = [
     { id: 'sectors', label: 'Sectors', icon: Building2 },
     { id: 'departments', label: 'Departments', icon: Layers },
-    { id: 'alerts', label: 'Alerts', icon: ShieldAlert, badge: openAlertsCount > 0 ? `${openAlertsCount}` : null },
     { id: 'users', label: 'Users', icon: Users, badge: pendingApprovalCount > 0 ? `${pendingApprovalCount} New` : null },
     { id: 'reports', label: 'Reports', icon: BarChart3 }
   ];
@@ -111,23 +108,6 @@ export const Sidebar = ({
             );
           })}
         </nav>
-
-        {/* User Role & Sector Status Footer */}
-        {!collapsed && (
-          <div className="sidebar-footer">
-            <div className="sys-status-card" style={{ flexDirection: 'column', alignItems: 'flex-start', gap: '0.35rem' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', width: '100%' }}>
-                <div className="status-dot-pulse" />
-                <span className="sys-status-text" style={{ fontSize: '0.8rem', fontWeight: 700 }}>
-                  {user.title || user.role}
-                </span>
-              </div>
-              <div className="sys-status-sub" style={{ fontSize: '0.725rem', color: 'var(--primary-700)', fontWeight: 500 }}>
-                Sector: {user.sector}
-              </div>
-            </div>
-          </div>
-        )}
       </aside>
     </>
   );
